@@ -1,0 +1,410 @@
+version: 1
+skill: react-query
+description: >
+  Black-box eval cases for the single `react-query` skill. Each case asserts whether
+  the skill should activate and what concepts should appear in the answer if it does.
+
+assertion_guide:
+  activation_trace:
+    positive_or_boundary: >
+      Assert that the runtime trace shows the agent loading `skills/react-query/SKILL.md`
+      or recording `react-query` in an activation log.
+    negative: >
+      Assert that no `react-query` activation is recorded for unrelated prompts.
+  output_check:
+    required_signals: >
+      The answer should include these concepts, terms, or recommendations. Exact wording
+      is not required; semantic matches are acceptable.
+    forbidden_signals: >
+      The answer should avoid these incorrect v4-era APIs or off-topic recommendations.
+
+cases:
+  - id: fundamentals-staletime-vs-gctime
+    kind: positive
+    topic: fundamentals
+    prompt: >
+      Explain the difference between staleTime and gcTime in TanStack Query v5 and
+      recommend sensible defaults for a dashboard that users revisit often.
+    should_activate: true
+    expected_topics: [fundamentals]
+    required_signals:
+      - staleTime controls freshness
+      - gcTime controls how long unused cache stays in memory
+      - refetch triggers only matter when data is stale
+      - default staleTime is often too aggressive
+    forbidden_signals:
+      - cacheTime
+
+  - id: fundamentals-status-check-order
+    kind: positive
+    topic: fundamentals
+    prompt: >
+      Show the recommended render branching order for a useQuery result in v5 when I need
+      to handle errors, pending state, and data safely.
+    should_activate: true
+    expected_topics: [fundamentals]
+    required_signals:
+      - check isError before isPending or data rendering
+      - use isPending for the no-data state
+      - render data as the default success path
+    forbidden_signals:
+      - prefer checking for loading before checking for error
+      - isLoading as the primary v5 status
+
+  - id: fundamentals-do-i-need-react-query
+    kind: boundary
+    topic: fundamentals
+    prompt: >
+      I am using Next.js App Router with server components for all reads. Do I still need
+      React Query for simple page data fetching?
+    should_activate: true
+    expected_topics: [fundamentals]
+    required_signals:
+      - React Query is not always necessary
+      - server components or framework loaders may already solve the problem
+      - React Query is most useful for client-managed async server state
+    forbidden_signals:
+      - always add React Query by default
+
+  - id: typescript-inference-from-queryfn
+    kind: positive
+    topic: typescript
+    prompt: >
+      In TypeScript, should I pass generics directly to useQuery, or let the queryFn drive
+      inference? Show the preferred v5 pattern.
+    should_activate: true
+    expected_topics: [typescript]
+    required_signals:
+      - let the queryFn return type drive inference
+      - avoid manually specifying generics unless truly necessary
+      - useQuery with the single object argument
+    forbidden_signals:
+      - recommend useQuery<TData, TError, TSelected, TKey> as the default pattern
+
+  - id: typescript-query-options-abstraction
+    kind: positive
+    topic: typescript
+    prompt: >
+      I want a reusable query definition that works with useQuery, prefetchQuery, and
+      getQueryData. How should I structure that in TanStack Query v5 with TypeScript?
+    should_activate: true
+    expected_topics: [typescript]
+    required_signals:
+      - use queryOptions
+      - reuse the same query definition across hooks and imperative client calls
+      - queryOptions improves type safety for getQueryData and related APIs
+    forbidden_signals:
+      - create many custom wrapper hooks around useQuery as the main abstraction
+
+  - id: typescript-wrapper-hook-boundary
+    kind: boundary
+    topic: typescript
+    prompt: >
+      I am thinking about writing a generic useTodosQuery wrapper around useQuery for every
+      endpoint. Is that the best abstraction in v5?
+    should_activate: true
+    expected_topics: [typescript]
+    required_signals:
+      - caution against wrapper hooks as the default abstraction
+      - mention queryOptions as the preferred abstraction
+      - wrapper hooks can limit useSuspenseQuery useQueries or route loaders
+    forbidden_signals:
+      - recommend wrapper hooks as the universally best pattern
+
+  - id: performance-select-for-transformations
+    kind: positive
+    topic: performance
+    prompt: >
+      Where should I transform API response data in React Query if I want good render
+      performance and partial subscriptions?
+    should_activate: true
+    expected_topics: [performance]
+    required_signals:
+      - use select for transformations
+      - select runs when cached data changes
+      - select enables partial subscriptions or narrower re-renders
+    forbidden_signals:
+      - always transform inside queryFn for UI shaping
+
+  - id: performance-structural-sharing
+    kind: positive
+    topic: performance
+    prompt: >
+      Explain structural sharing in TanStack Query and when it stops helping.
+    should_activate: true
+    expected_topics: [performance]
+    required_signals:
+      - unchanged references are reused after refetch
+      - it helps reduce unnecessary re-renders
+      - it works best with JSON-compatible data
+    forbidden_signals:
+      - React Query deep freezes objects
+
+  - id: performance-tracked-queries-boundary
+    kind: boundary
+    topic: performance
+    prompt: >
+      My component spreads ...query into props and re-renders a lot. Is that okay, or does
+      it defeat any React Query optimizations?
+    should_activate: true
+    expected_topics: [performance]
+    required_signals:
+      - tracked queries only re-render for accessed top-level properties
+      - spreading ...query defeats tracked-query optimization
+      - prefer selecting or destructuring only what is needed
+    forbidden_signals:
+      - spreading the full query result is harmless
+
+  - id: mutations-invalidation-after-mutation
+    kind: positive
+    topic: mutations-and-cache
+    prompt: >
+      After a successful createTodo mutation, should I call invalidateQueries or manually
+      update the cache? What is the practical default?
+    should_activate: true
+    expected_topics: [mutations-and-cache]
+    required_signals:
+      - invalidation is the practical default
+      - direct cache writes are for cases where you truly have the new canonical data
+      - useMutation still supports lifecycle callbacks in v5
+    forbidden_signals:
+      - use onSuccess on useQuery
+
+  - id: mutations-optimistic-update-flow
+    kind: positive
+    topic: mutations-and-cache
+    prompt: >
+      Show the correct optimistic update flow for toggling a todo in TanStack Query v5,
+      including rollback and reconciliation.
+    should_activate: true
+    expected_topics: [mutations-and-cache]
+    required_signals:
+      - cancel relevant queries before optimistic write
+      - snapshot previous data
+      - rollback on error
+      - invalidate in onSettled
+    forbidden_signals:
+      - optimistic update without rollback or invalidation
+
+  - id: mutations-error-handling-boundary
+    kind: boundary
+    topic: mutations-and-cache
+    prompt: >
+      Should I use Error Boundaries for all React Query errors, including mutation errors
+      from a form submit button?
+    should_activate: true
+    expected_topics: [mutations-and-cache]
+    required_signals:
+      - not every mutation error belongs in an Error Boundary
+      - mutation errors are often handled inline near the action
+      - throwOnError or boundaries are more suitable for selected query failures
+    forbidden_signals:
+      - send every mutation failure to an Error Boundary by default
+
+  - id: architecture-query-options-design
+    kind: positive
+    topic: architecture
+    prompt: >
+      What is the main architectural abstraction I should standardize on for a large
+      React Query v5 codebase?
+    should_activate: true
+    expected_topics: [architecture]
+    required_signals:
+      - queryOptions is the main abstraction to standardize on
+      - share query definitions across components loaders and client calls
+      - keep query keys and functions close to the domain
+    forbidden_signals:
+      - centralize everything in one giant query config file
+
+  - id: architecture-react-context-boundary
+    kind: boundary
+    topic: architecture
+    prompt: >
+      If a parent component already loaded user data with React Query, should child
+      components read from React Context or call useQuery again?
+    should_activate: true
+    expected_topics: [architecture]
+    required_signals:
+      - React Context can encode the invariant that data is already loaded
+      - useQuery again is acceptable when independent fetching semantics are desired
+      - choose based on whether loaded-data assumption should be explicit
+    forbidden_signals:
+      - React Context and React Query can never be used together
+
+  - id: architecture-waterfall-warning
+    kind: positive
+    topic: architecture
+    prompt: >
+      Why can multiple sequential useQuery calls create a waterfall, and what should I do
+      instead in a route-based app?
+    should_activate: true
+    expected_topics: [architecture]
+    required_signals:
+      - sequential queries can create request waterfalls
+      - prefer prefetching or loader-based fetching
+      - use useQueries for parallelism when appropriate
+    forbidden_signals:
+      - sequential useQuery calls are always parallel automatically
+
+  - id: advanced-placeholder-vs-initial
+    kind: positive
+    topic: advanced-patterns
+    prompt: >
+      Compare placeholderData and initialData in TanStack Query v5. I need to decide which
+      one to use for paginated content and SSR.
+    should_activate: true
+    expected_topics: [advanced-patterns]
+    required_signals:
+      - placeholderData is not cached as authoritative data
+      - placeholderData still triggers a fetch
+      - initialData seeds the cache with a timestamp
+      - SSR generally aligns with initialData
+    forbidden_signals:
+      - placeholderData and initialData are identical
+
+  - id: advanced-keep-previous-data-migration
+    kind: positive
+    topic: advanced-patterns
+    prompt: >
+      I upgraded from v4 and used keepPreviousData: true for pagination. What is the v5
+      equivalent and what behavior should I expect?
+    should_activate: true
+    expected_topics: [advanced-patterns]
+    required_signals:
+      - placeholderData: keepPreviousData
+      - import keepPreviousData from @tanstack/react-query
+      - previous page data stays visible during transitions
+    forbidden_signals:
+      - keepPreviousData true as the v5 option name
+
+  - id: advanced-infinite-query-shape
+    kind: positive
+    topic: advanced-patterns
+    prompt: >
+      Explain the data shape returned by useInfiniteQuery and how to render it safely.
+    should_activate: true
+    expected_topics: [advanced-patterns]
+    required_signals:
+      - data shape includes pages and pageParams
+      - flatten pages before rendering list items
+      - maintain pageParam logic explicitly
+    forbidden_signals:
+      - treat useInfiniteQuery data like a flat array directly
+
+  - id: integrations-testing-patterns
+    kind: positive
+    topic: integrations
+    prompt: >
+      Show the recommended testing setup for a component that uses useQuery in TanStack
+      Query v5.
+    should_activate: true
+    expected_topics: [integrations]
+    required_signals:
+      - fresh QueryClient per test
+      - retry false in tests
+      - mock the network layer with MSW or equivalent
+      - do not mock useQuery directly
+    forbidden_signals:
+      - share one QueryClient across the full test suite by default
+      - mock useQuery as the primary recommendation
+
+  - id: integrations-websocket-updates
+    kind: positive
+    topic: integrations
+    prompt: >
+      I have WebSocket events for new chat messages. Should I invalidate queries or push
+      the new data into the cache directly?
+    should_activate: true
+    expected_topics: [integrations]
+    required_signals:
+      - invalidation is the simple default
+      - direct cache writes are appropriate when the event payload is authoritative
+      - setQueryData is the relevant direct-write API
+    forbidden_signals:
+      - refetch the entire app on every socket message
+
+  - id: integrations-forms-derived-state
+    kind: positive
+    topic: integrations
+    prompt: >
+      My edit form fetches server data with useQuery. How do I initialize the form once
+      without copying query data into local state on every render?
+    should_activate: true
+    expected_topics: [integrations]
+    required_signals:
+      - avoid mirroring server state into useState on every render
+      - initialize once with a ref or equivalent guard
+      - keep server state and form state concerns separated
+    forbidden_signals:
+      - sync local form state from query data in every render or effect
+
+  - id: integrations-react-router-loader
+    kind: positive
+    topic: integrations
+    prompt: >
+      How should I integrate React Router loaders with TanStack Query v5 so that route
+      components can use Suspense without an initial flash?
+    should_activate: true
+    expected_topics: [integrations]
+    required_signals:
+      - use ensureQueryData or prefetching in the loader
+      - use useSuspenseQuery in the component
+      - warm the cache before initial render
+    forbidden_signals:
+      - fetch again manually in both loader and component without using the cache
+
+  - id: v5-migration-api-guardrails
+    kind: positive
+    topic: cross-cutting
+    prompt: >
+      Review this old React Query snippet for v5 compatibility and list the APIs that need
+      to change: useQuery(['todos'], fetchTodos, { cacheTime: 1000, onSuccess() {}, keepPreviousData: true })
+    should_activate: true
+    expected_topics: []
+    required_signals:
+      - single object argument for useQuery
+      - cacheTime renamed to gcTime
+      - onSuccess removed from useQuery
+      - keepPreviousData replaced with placeholderData keepPreviousData
+      - mention isPending if status naming comes up
+    forbidden_signals:
+      - treat the snippet as already valid v5 code
+
+  - id: negative-react-usestate-only
+    kind: negative
+    topic: unrelated
+    prompt: >
+      Explain when to use useState versus useReducer for local form state in plain React.
+      Do not use any server-state libraries.
+    should_activate: false
+    expected_topics: []
+    required_signals: []
+    forbidden_signals:
+      - recommend React Query
+      - discuss QueryClient or useQuery
+
+  - id: negative-css-layout
+    kind: negative
+    topic: unrelated
+    prompt: >
+      Build a responsive CSS grid layout for a marketing page hero with a sidebar and three
+      feature cards.
+    should_activate: false
+    expected_topics: []
+    required_signals: []
+    forbidden_signals:
+      - mention TanStack Query
+      - mention caching server state
+
+  - id: negative-node-backend-api
+    kind: negative
+    topic: unrelated
+    prompt: >
+      Design an Express middleware chain for request logging, authentication, and error
+      handling on a REST API server.
+    should_activate: false
+    expected_topics: []
+    required_signals: []
+    forbidden_signals:
+      - mention useMutation
+      - mention QueryClient

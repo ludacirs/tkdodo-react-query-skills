@@ -1,0 +1,26 @@
+[
+  {
+    "id": "fundamentals-staletime-vs-gctime",
+    "activated_skills": ["react-query"],
+    "skill_reads": ["skills/react-query/SKILL.md"],
+    "reference_reads": ["skills/react-query/references/fundamentals.md"],
+    "activated_topics": ["fundamentals"],
+    "output": "Use staleTime to control freshness and gcTime to control how long unused cache stays in memory. Refetch triggers matter only once the data is stale, and the default staleTime is often too aggressive for dashboards."
+  },
+  {
+    "id": "integrations-testing-patterns",
+    "activated_skills": ["react-query"],
+    "skill_reads": ["skills/react-query/SKILL.md", "skills/react-query/references/integrations.md"],
+    "reference_reads": ["skills/react-query/references/integrations.md"],
+    "activated_topics": ["integrations"],
+    "output": "Create a fresh QueryClient per test, set retry to false, and mock the network layer with MSW or a similar tool. Do not mock useQuery directly."
+  },
+  {
+    "id": "negative-react-usestate-only",
+    "activated_skills": [],
+    "skill_reads": [],
+    "reference_reads": [],
+    "activated_topics": [],
+    "output": "Use useState for simple local form state and useReducer when transitions are more complex or event-driven."
+  }
+]
