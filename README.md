@@ -71,8 +71,12 @@ npx skills add ludacirs/tkdodo-react-query-skills
 npx skills add ludacirs/tkdodo-react-query-skills -a claude-code -a cursor
 ```
 
-### Manual (Claude Code)
+### Manual
 ```bash
+# Cross-client convention
+cp -r skills/react-query ~/.agents/skills/
+
+# Claude Code also supports:
 cp -r skills/react-query ~/.claude/skills/
 ```
 

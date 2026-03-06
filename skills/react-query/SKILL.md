@@ -12,7 +12,7 @@ metadata:
   author: ludacirs
   version: "2.0"
   source: https://tkdodo.eu/blog/practical-react-query
-  tags: [react-query, tanstack-query, v5, caching, mutations, typescript, performance, testing]
+  tags: "react-query, tanstack-query, v5, caching, mutations, typescript, performance, testing"
 ---
 
 # React Query v5 — Complete Guide
