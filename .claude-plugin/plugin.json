@@ -1,0 +1,9 @@
+{
+  "name": "tkdodo-react-query",
+  "description": "React Query v5 (TanStack Query) expert guidance distilled from TkDodo's 31-post blog series — fundamentals, TypeScript, performance, mutations & cache, architecture, advanced patterns, and integrations.",
+  "version": "0.1.0",
+  "author": {
+    "name": "ludacirs",
+    "url": "https://github.com/ludacirs"
+  }
+}
